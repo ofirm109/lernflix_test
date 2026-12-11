@@ -58,6 +58,7 @@ export const ICONS = {
   up: S('<path d="M12 19V5M6 11l6-6 6 6"/>'),
   down: S('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   x: S('<path d="M6 6l12 12M18 6L6 18"/>'),
+  zoomIn: S('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M11 8v6M8 11h6"/>'),
   check: S('<path d="M4.5 12.5l5 5 10-11"/>', 'stroke-width="3"'),
   checkThin: S('<path d="M4.5 12.5l5 5 10-11"/>'),
   folder: S('<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),

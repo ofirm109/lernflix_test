@@ -131,9 +131,9 @@ async function createGame(pack, uid) {
 // ================================================================ מעטפת הלוח
 function startBoard() {
   const joinUrl = pageUrl('index.html', { pin });
-  joinBoxEl = h('div', { class: 'b-join', hidden: true },
+  joinBoxEl = h('button', { class: 'b-join', hidden: true, type: 'button', title: 'הגדלת קוד ההצטרפות (Q)', onclick: () => toggleBigQr(true) },
     h('div', { class: 'txt' }, 'הצטרפות באמצע?', h('b', { class: 'ltr' }, pinFmt(pin))),
-    h('div', { class: 'qr-mini', html: qrSvg(qrcode, joinUrl) }));
+    h('div', { class: 'qr-mini', html: qrSvg(qrcode, joinUrl) }, h('span', { class: 'qr-zoom' }, icon('zoomIn'))));
   headEl = h('header', { class: 'b-head' },
     logo(),
     h('div', { class: 'titles' }, h('div', { class: 't' }, G.meta.title)),
@@ -156,6 +156,12 @@ function startBoard() {
   store.on(`games/${pin}/results`, (v) => { G.results = v || {}; });
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, select, .modal')) return;
+    if (bigQrEl) {
+      // כשהקוד מוגדל – כל מקש (גם שלט מצגות) רק סוגר אותו, כדי לא לדלג בטעות לשלב הבא
+      if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { e.preventDefault(); toggleBigQr(false); }
+      return;
+    }
+    if ((e.key === 'q' || e.key === 'Q' || e.key === '/') && !joinBoxEl.hidden) { e.preventDefault(); toggleBigQr(true); return; }
     if (NEXT_KEYS.has(e.key)) { e.preventDefault(); guarded(advance); }
     else if (e.key === 'PageUp' || e.key === 'Backspace') { e.preventDefault(); guarded(goBack); }
     else if (e.key === 'f' || e.key === 'F' || e.key === 'כ') toggleFull();
@@ -164,6 +170,30 @@ function startBoard() {
   window.addEventListener('resize', () => { if (G.onResize) G.onResize(); runFits(); });
   if (document.fonts) document.fonts.ready.then(runFits);
 }
+// ================================================================ קוד הצטרפות מוגדל (באמצע משחק)
+let bigQrEl = null;
+function toggleBigQr(open) {
+  if (!open) {
+    if (bigQrEl) { clearInterval(bigQrEl._t); bigQrEl.remove(); bigQrEl = null; }
+    return;
+  }
+  if (bigQrEl) return;
+  const joinUrl = pageUrl('index.html', { pin });
+  const count = h('b', null, '0');
+  const upd = () => { count.textContent = fmt(realPlayers().length); };
+  bigQrEl = h('div', { class: 'big-qr', role: 'dialog', 'aria-label': 'קוד הצטרפות למשחק', onclick: (e) => { if (e.target === bigQrEl) toggleBigQr(false); } },
+    h('div', { class: 'big-qr-card' },
+      h('div', { class: 'kicker' }, 'מצטרפים למשחק'),
+      h('h2', null, 'סורקים את הקוד במצלמת הטלפון'),
+      h('div', { class: 'big-qr-code', html: qrSvg(qrcode, joinUrl) }),
+      h('div', { class: 'big-qr-pin' }, h('span', null, 'קוד המשחק'), h('b', { class: 'ltr' }, pinFmt(pin))),
+      h('div', { class: 'big-qr-count' }, icon('users'), 'כבר הצטרפו: ', count),
+      h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => toggleBigQr(false) }, 'חזרה למשחק')));
+  upd();
+  bigQrEl._t = setInterval(upd, 1000);
+  document.body.appendChild(bigQrEl);
+}
+
 const VOL_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1.25em" height="1.25em"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 const VOL_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1.25em" height="1.25em"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
 function soundBtn() {
@@ -284,6 +314,7 @@ function enterPhase() {
   cleanupPhase();
   const st = G.state;
   joinBoxEl.hidden = st.phase === 'lobby' || st.phase === 'end';
+  if (joinBoxEl.hidden) toggleBigQr(false);
   let view;
   if (st.phase === 'lobby') view = lobbyView();
   else if (st.phase === 'question') view = questionView();
@@ -606,8 +637,7 @@ function lobbyView() {
         step(2, 'מקלידים שם או כינוי'),
         step(3, 'עונים מהטלפון – ועוקבים כאן על הלוח')),
       h('div', { class: 'join-url' },
-        h('div', null, h('div', { class: 'lbl' }, 'בלי מצלמה? נכנסים לכתובת'), h('div', { class: 'u ltr' }, baseDisplayUrl())),
-        h('div', null, h('div', { class: 'lbl' }, 'ומקלידים את קוד המשחק'), h('div', { class: 'pin ltr' }, pinFmt(pin))))),
+        h('div', null, h('div', { class: 'lbl' }, 'קוד המשחק'), h('div', { class: 'pin ltr' }, pinFmt(pin))))),
     h('section', { class: 'lobby-side' },
       h('div', { class: 'card qr-card', html: qrSvg(qrcode, joinUrl), 'aria-label': 'קוד QR להצטרפות' }),
       h('div', { class: 'card players-card' },
@@ -720,28 +750,38 @@ function revealView() {
   const counts = toArray(st.counts);
   const correct = toArray(st.correct);
   const maxC = Math.max(1, ...counts);
+  const total = it.options.reduce((a, _, k) => a + (Number(counts[k]) || 0), 0);
   const bars = [];
   const qText = h('div', { class: 'card q-text small' + (isLong(it.text) ? ' long' : '') }, it.text);
   const optEls = [];
+  // גרף עמודות: כמה משתתפים בחרו בכל תשובה (צבע וצורה כמו בכרטיס התשובה)
+  const chart = h('div', { class: 'r-chart n' + it.options.length, role: 'img', 'aria-label': 'כמה ענו על כל תשובה' }, it.options.map((o, k) => {
+    const right = correct.includes(k);
+    const c = Number(counts[k]) || 0;
+    const pct = total ? Math.round((c * 100) / total) : 0;
+    const fill = h('i', { class: 'rc-fill' }, h('b', { class: 'rc-num' }, fmt(c)));
+    bars.push([fill, (c / maxC) * 100]);
+    return h('div', { class: `rc-col opt-c${k} ${right ? 'right' : 'wrong'}`, title: `${o.slice(0, 80)}\n${fmt(c)} ענו (${pct}%)` },
+      h('div', { class: 'rc-area' }, fill),
+      h('div', { class: 'rc-key' }, right ? icon('check') : shape(k)));
+  }));
   const view = h('div', { class: 'reveal phase-in' + lengthClasses(it), style: { display: 'flex', flexDirection: 'column', height: '100%' } },
     qCountLine(it, st),
     qText,
-    h('div', { class: 'q-opts' + (it.options.length <= 2 ? ' two' : '') + ' n' + it.options.length, style: { marginTop: '2.2vh' } }, it.options.map((o, k) => {
+    chart,
+    h('div', { class: 'q-opts' + (it.options.length <= 2 ? ' two' : '') + ' n' + it.options.length }, it.options.map((o, k) => {
       const right = correct.includes(k);
-      const bar = h('i', { class: 'bar', style: { width: '0%' } });
-      bars.push([bar, ((counts[k] || 0) / maxC) * 100]);
       const el = h('div', { class: `q-opt opt-c${k} ${right ? 'right' : 'wrong'}` },
         right ? h('span', { class: 'tick' }, icon('check')) : shape(k),
         h('span', { class: 'txt' }, o),
-        h('span', { class: 'cnt', title: 'מספר העונים' }, fmt(counts[k] || 0)),
-        bar);
+        h('span', { class: 'cnt', title: 'מספר העונים' }, fmt(Number(counts[k]) || 0)));
       optEls.push(el);
       return el;
     })),
     h('div', { class: 'reveal-sum' },
       h('span', { class: 'pill pill-ok' }, icon('checkThin'), `${fmt(st.okCount || 0)} ענו נכון`),
       h('span', { class: 'pill' }, `${fmt(st.answered || 0)} מתוך ${fmt(st.players || 0)} ענו`)));
-  requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach(([b, w]) => { b.style.width = w + '%'; })));
+  requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach(([b, w]) => { b.style.height = w + '%'; })));
   addFit(() => fitQuestion(view, qText, optEls));
   return view;
 }
