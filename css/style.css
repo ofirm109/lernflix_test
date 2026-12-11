@@ -440,7 +440,9 @@ body.board { overflow: hidden; height: 100vh; background: var(--bg); }
 .q-opt .shape { width: clamp(30px, 5vh, 60px); height: clamp(30px, 5vh, 60px); }
 .q-opt .shape * { fill: #fff; }
 .q-opt .txt { flex: 1; line-height: 1.22; white-space: pre-line; overflow-wrap: anywhere; }
-.q-opt .cnt { font-weight: 800; font-size: clamp(22px, 3.6vh, 46px); background: rgba(255, 255, 255, .2); border-radius: 12px; padding: 0 .5em; }
+.q-opt .cnt { flex: none; display: inline-flex; align-items: baseline; gap: .3em; font-weight: 800; font-size: clamp(22px, 3.6vh, 46px); line-height: 1.25; background: rgba(255, 255, 255, .2); border-radius: 12px; padding: .1em .5em; white-space: nowrap; font-style: normal; }
+.q-opt .cnt b { font-variant-numeric: tabular-nums; }
+.q-opt .cnt small { font-size: .5em; font-weight: 700; opacity: .85; }
 .q-opt .bar { position: absolute; inset-inline-start: 0; bottom: 0; height: 8px; background: rgba(255, 255, 255, .55); transition: width .8s var(--ease); }
 .q-opt .tick { width: clamp(36px, 6vh, 70px); height: clamp(36px, 6vh, 70px); background: #fff; color: var(--ok); border-radius: 50%; display: grid; place-items: center; flex: none; }
 .q-opt .tick svg { width: 60%; height: 60%; }
@@ -781,4 +783,4 @@ body.player { min-height: 100vh; min-height: 100dvh; background: var(--bg); }
 .rc-key .shape * { fill: #fff; }
 .rc-col.wrong .rc-key { background: color-mix(in srgb, var(--c) 40%, #fff); }
 .rc-col.right .rc-key { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ok); }
-.reveal .q-opt .cnt { display: none; }
+.q-opts.n5 .q-opt .cnt, .q-opts.n6 .q-opt .cnt, .q-opts.n7 .q-opt .cnt, .long-opts .q-opt .cnt { font-size: clamp(18px, 2.8vh, 34px); }

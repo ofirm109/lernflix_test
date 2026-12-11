@@ -744,6 +744,10 @@ function questionView() {
 }
 
 // ================================================================ חשיפה
+/** כמה ענו על התשובה – בתוך כרטיס התשובה בחשיפה */
+function cntBadge(c) {
+  return h('span', { class: 'cnt', title: 'מספר העונים' }, h('b', null, fmt(c)), h('small', null, c === 1 ? 'ענה' : 'ענו'));
+}
 function revealView() {
   const st = G.state;
   const it = G.items[st.index];
@@ -774,14 +778,14 @@ function revealView() {
       const el = h('div', { class: `q-opt opt-c${k} ${right ? 'right' : 'wrong'}` },
         right ? h('span', { class: 'tick' }, icon('check')) : shape(k),
         h('span', { class: 'txt' }, o),
-        h('span', { class: 'cnt', title: 'מספר העונים' }, fmt(Number(counts[k]) || 0)));
+        cntBadge(Number(counts[k]) || 0));
       optEls.push(el);
       return el;
     })),
     h('div', { class: 'reveal-sum' },
       h('span', { class: 'pill pill-ok' }, icon('checkThin'), `${fmt(st.okCount || 0)} ענו נכון`),
       h('span', { class: 'pill' }, `${fmt(st.answered || 0)} מתוך ${fmt(st.players || 0)} ענו`)));
-  requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach(([b, w]) => { b.style.height = w + '%'; })));
+  setTimeout(() => bars.forEach(([b, w]) => { b.style.height = w + '%'; }), 60);
   addFit(() => fitQuestion(view, qText, optEls));
   return view;
 }
